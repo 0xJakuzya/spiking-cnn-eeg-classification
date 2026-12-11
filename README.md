@@ -1,4 +1,4 @@
-﻿# Spaital Spiking Convolution Neural Network
+# Spaital Spiking Convolution Neural Network
 
 An experimental spiking neural network for classifying eyes-open and eyes-closed states from EEG. Spatial-Spiking-CNN combines Common Spatial Patterns (CSP), 128 Leaky Integrate-and-Fire (LIF) neurons, and a 1D CNN that classifies the resulting spike sequences.
 

@@ -3,7 +3,6 @@ from pathlib import Path
 import torch
 from torch.utils.data import Dataset, DataLoader
 from tqdm.auto import tqdm
-
 from preprocessing import EEGProcessing
 import config
 
@@ -19,16 +18,15 @@ class EEGDataset(Dataset):
         return self.signals[index], self.labels[index]
 
 class EEGDataPipeline():
-    def __init__(self, data=config.data, batch_size=config.batch_size, channel_names=None):
+    def __init__(self, data=config.data, batch_size=config.batch_size, channel_names=config.channel_names):
         self.data = Path(data)
         self.batch_size = batch_size
-        self.channel_names = (None if channel_names is None else tuple(name.upper() for name in channel_names))
-        self.seed = 42
+        self.channel_names = tuple(name.rstrip(".").upper() for name in channel_names)
+        self.seed = config.seed
         self.preprocessor = EEGProcessing()
 
     def split_subjects(self, data):
         open_subjects = {p.stem for p in (data / "open").glob("*.csv")}
-        closed_subjects = {p.stem for p in (data / "closed").glob("*.csv")}
         subjects = np.array(sorted(open_subjects))
         rng = np.random.default_rng(self.seed)
         rng.shuffle(subjects)
@@ -47,11 +45,9 @@ class EEGDataPipeline():
             for state, label in [("open", 0), ("closed", 1)]:
                 path = data / state / f"{subject}.csv"
                 _, signals, channels = preprocessor.load_csv(path)
-                if self.channel_names is not None:
-                    normalized_channels = [name.rstrip(".").upper() for name in channels]
-                    channel_indices = [normalized_channels.index(name) for name in self.channel_names]
-                    signals = signals[:, channel_indices]
-                filtered = preprocessor.filter_signals(signals)
+                channels = [name.rstrip(".").upper() for name in channels]
+                idx = [channels.index(name) for name in self.channel_names]
+                filtered = preprocessor.filter_signals(signals[:, idx])
                 windows = preprocessor.create_windows(filtered)
                 X.append(windows)
                 labels = np.full(len(windows), label, dtype=np.int64)
@@ -73,7 +69,8 @@ class EEGDataPipeline():
         self.test_dataset = EEGDataset(X_test, y_test)
 
     def get_dataloaders(self):
-        train_loader = DataLoader(self.train_dataset, batch_size=self.batch_size, shuffle=True, num_workers=0)
+        rng = torch.Generator().manual_seed(self.seed)
+        train_loader = DataLoader(self.train_dataset, batch_size=self.batch_size, shuffle=True, num_workers=0, generator=rng)
         val_loader = DataLoader(self.val_dataset, batch_size=self.batch_size, shuffle=False, num_workers=0)
         test_loader = DataLoader(self.test_dataset, batch_size=self.batch_size, shuffle=False, num_workers=0)
         return train_loader, val_loader, test_loader

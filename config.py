@@ -4,14 +4,16 @@ seed = 42
 
 # preprocessing
 fs = 160
-low = 1.0
-high = 20.0
-window_size = 4.0
+low = 8.0
+high = 13.0
+window_size = 20.0
 batch_size = 32
 
 # spiking neural network
-epochs = 3
-n_channels = 3
+epochs = 10
+channel_names = ("O1", "OZ", "O2")
+n_channels = len(channel_names)
 n_neurons = 12
 max_prob = 0.35
-scale = 2.0
+scale = 30.0
+bands = ((1, 4), (4, 7), (7, 9), (9, 11), (11, 14), (14, 20), (20, 30), (30, 45), (45, 70), (1, 70))

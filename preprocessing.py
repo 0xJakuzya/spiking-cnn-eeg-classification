@@ -1,7 +1,5 @@
 import numpy as np
-from pathlib import Path
 from scipy.signal import butter, sosfiltfilt
-
 import config
 
 class EEGProcessing():
@@ -20,8 +18,6 @@ class EEGProcessing():
         return time, signals, channels
 
     def filter_signals(self, signals):
-        if signals.ndim != 2:
-            print(f'eeg shape problem')
         return sosfiltfilt(self.sos, signals, axis=0)
 
     def create_windows(self, signals):
